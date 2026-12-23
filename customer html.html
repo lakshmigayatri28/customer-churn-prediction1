@@ -1,0 +1,642 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Customer Churn Prediction</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #080d18;
+    color: white;
+}
+
+/* LOGIN */
+.login-page {
+    position: fixed;
+    inset: 0;
+    background: #080d18;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+}
+
+.login-box {
+    background: #131e30;
+    padding: 40px;
+    width: 350px;
+    border-radius: 15px;
+    text-align: center;
+}
+
+.login-box h2 {
+    color: #38bdf8;
+    margin-bottom: 25px;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border: 1px solid #334155;
+    background: #080d18;
+    color: white;
+    border-radius: 7px;
+}
+
+button {
+    background: #0284c7;
+    color: white;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+button:hover {
+    background: #0369a1;
+}
+
+/* MAIN LAYOUT */
+.app {
+    display: none;
+}
+
+.sidebar {
+    width: 240px;
+    height: 100vh;
+    position: fixed;
+    background: #111c2d;
+    padding: 25px;
+}
+
+.sidebar h2 {
+    color: #38bdf8;
+    margin-bottom: 35px;
+}
+
+.sidebar button {
+    width: 100%;
+    display: block;
+    background: transparent;
+    text-align: left;
+    margin: 12px 0;
+}
+
+.sidebar button:hover {
+    background: #1e3a5f;
+}
+
+.main {
+    margin-left: 240px;
+    padding: 30px;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+}
+
+.header h1 {
+    color: #38bdf8;
+}
+
+/* CARDS */
+.cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.card {
+    background: #131e30;
+    padding: 25px;
+    border-radius: 12px;
+}
+
+.card h3 {
+    color: #94a3b8;
+    margin-bottom: 15px;
+}
+
+.card h1 {
+    color: #38bdf8;
+}
+
+/* CONTENT */
+.section {
+    display: none;
+}
+
+.section.active {
+    display: block;
+}
+
+.panel {
+    background: #131e30;
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+}
+
+.panel h2 {
+    color: #38bdf8;
+    margin-bottom: 20px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px 20px;
+}
+
+.result {
+    margin-top: 20px;
+    padding: 15px;
+    border-radius: 8px;
+    background: #1e293b;
+    display: none;
+}
+
+.positive {
+    color: #4ade80;
+}
+
+.negative {
+    color: #f87171;
+}
+
+canvas {
+    max-height: 300px;
+}
+
+.logout {
+    color: #f87171;
+}
+
+@media(max-width: 800px) {
+    .sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+    }
+
+    .main {
+        margin-left: 0;
+        padding: 15px;
+    }
+
+    .cards, .form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN PAGE -->
+<div class="login-page" id="loginPage">
+    <div class="login-box">
+        <h2>🤖 AI Churn Analytics</h2>
+        <p>Login to your dashboard</p>
+
+        <input type="text" id="username"
+               placeholder="Username">
+
+        <input type="password" id="password"
+               placeholder="Password">
+
+        <button onclick="login()">Login</button>
+
+        <p id="loginMessage"></p>
+        <small>Demo: admin / admin123</small>
+    </div>
+</div>
+
+<!-- MAIN APPLICATION -->
+<div class="app" id="application">
+
+    <div class="sidebar">
+        <h2>AI Analytics</h2>
+
+        <button onclick="showPage('dashboard')">
+            📊 Dashboard
+        </button>
+
+        <button onclick="showPage('prediction')">
+            🤖 Churn Prediction
+        </button>
+
+        <button onclick="showPage('sentiment')">
+            💬 Sentiment Analysis
+        </button>
+
+        <button onclick="showPage('customers')">
+            👥 Customer Analytics
+        </button>
+
+        <button class="logout" onclick="logout()">
+            🚪 Logout
+        </button>
+    </div>
+
+    <div class="main">
+
+        <div class="header">
+            <h1>Customer Churn Prediction</h1>
+            <span>Welcome, Admin</span>
+        </div>
+
+        <!-- DASHBOARD -->
+        <div class="section active" id="dashboard">
+
+            <div class="cards">
+
+                <div class="card">
+                    <h3>Total Customers</h3>
+                    <h1 id="totalCustomers">1000</h1>
+                </div>
+
+                <div class="card">
+                    <h3>Churned Customers</h3>
+                    <h1 id="churnedCustomers">250</h1>
+                </div>
+
+                <div class="card">
+                    <h3>Retention Rate</h3>
+                    <h1>75%</h1>
+                </div>
+
+            </div>
+
+            <div class="panel">
+                <h2>Customer Churn Distribution</h2>
+                <canvas id="churnChart"></canvas>
+            </div>
+
+            <div class="panel">
+                <h2>Customer Sentiment Distribution</h2>
+                <canvas id="sentimentChart"></canvas>
+            </div>
+
+        </div>
+
+        <!-- PREDICTION -->
+        <div class="section" id="prediction">
+
+            <div class="panel">
+
+                <h2>Customer Churn Prediction</h2>
+
+                <div class="form-grid">
+
+                    <div>
+                        <label>Customer Tenure (Months)</label>
+                        <input type="number" id="tenure"
+                               min="0" max="72" value="12">
+                    </div>
+
+                    <div>
+                        <label>Monthly Charges</label>
+                        <input type="number" id="charges"
+                               min="0" step="0.01" value="70">
+                    </div>
+
+                    <div>
+                        <label>Contract Type</label>
+                        <select id="contract">
+                            <option>Month-to-month</option>
+                            <option>One year</option>
+                            <option>Two year</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>Internet Service</label>
+                        <select id="internet">
+                            <option>Fiber optic</option>
+                            <option>DSL</option>
+                            <option>No</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>Payment Method</label>
+                        <select id="payment">
+                            <option>Electronic check</option>
+                            <option>Mailed check</option>
+                            <option>Bank transfer (automatic)</option>
+                            <option>Credit card (automatic)</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <button onclick="predictChurn()">
+                    Predict Customer Churn
+                </button>
+
+                <div class="result" id="predictionResult"></div>
+
+            </div>
+        </div>
+
+        <!-- SENTIMENT ANALYSIS -->
+        <div class="section" id="sentiment">
+
+            <div class="panel">
+
+                <h2>Customer Feedback Sentiment Analysis</h2>
+
+                <textarea id="feedback" rows="5"
+                placeholder="Enter customer feedback here..."></textarea>
+
+                <button onclick="analyzeSentiment()">
+                    Analyze Sentiment
+                </button>
+
+                <div class="result" id="sentimentResult"></div>
+
+            </div>
+        </div>
+
+        <!-- CUSTOMER ANALYTICS -->
+        <div class="section" id="customers">
+
+            <div class="panel">
+
+                <h2>Customer Behavioral Analytics</h2>
+
+                <input type="text" id="searchCustomer"
+                placeholder="Search customer..."
+                onkeyup="searchCustomers()">
+
+                <table width="100%" cellpadding="12"
+                       id="customerTable">
+
+                    <thead>
+                        <tr>
+                            <th>Customer ID</th>
+                            <th>Tenure</th>
+                            <th>Charges</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <td>CUST001</td>
+                            <td>12 Months</td>
+                            <td>₹70</td>
+                            <td class="negative">High Risk</td>
+                        </tr>
+
+                        <tr>
+                            <td>CUST002</td>
+                            <td>48 Months</td>
+                            <td>₹55</td>
+                            <td class="positive">Low Risk</td>
+                        </tr>
+
+                        <tr>
+                            <td>CUST003</td>
+                            <td>6 Months</td>
+                            <td>₹90</td>
+                            <td class="negative">High Risk</td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+
+// LOGIN
+function login() {
+
+    let username = document.getElementById("username").value;
+    let password = document.getElementById("password").value;
+
+    if(username === "admin" && password === "admin123") {
+
+        document.getElementById("loginPage").style.display = "none";
+        document.getElementById("application").style.display = "block";
+
+        loadCharts();
+
+    } else {
+
+        document.getElementById("loginMessage").innerHTML =
+        "Invalid username or password";
+
+    }
+}
+
+function logout() {
+    location.reload();
+}
+
+// NAVIGATION
+function showPage(page) {
+
+    document.querySelectorAll(".section").forEach(section => {
+        section.classList.remove("active");
+    });
+
+    document.getElementById(page).classList.add("active");
+}
+
+// CHURN PREDICTION DEMO
+function predictChurn() {
+
+    let tenure = document.getElementById("tenure").valueAsNumber;
+    let charges = document.getElementById("charges").valueAsNumber;
+    let contract = document.getElementById("contract").value;
+
+    if (!Number.isInteger(tenure) || tenure < 0 || tenure > 72 ||
+        !Number.isFinite(charges) || charges < 0) {
+        alert("Enter valid customer details.");
+        return;
+    }
+
+    // Demonstration score, not an ML model prediction
+    let risk = 20;
+
+    if(tenure < 12) risk += 30;
+    if(charges > 80) risk += 15;
+    if(contract === "Month-to-month") risk += 25;
+    if(contract === "Two year") risk -= 15;
+
+    risk = Math.max(5, Math.min(95, risk));
+
+    let result = document.getElementById("predictionResult");
+
+    result.style.display = "block";
+
+    if(risk >= 50) {
+
+        result.innerHTML =
+        `<h3 class="negative">⚠ High Churn Risk</h3>
+         <p>Estimated demonstration risk: ${risk}%</p>
+         <p>Recommendation: Offer discounts and improve customer support.</p>`;
+
+    } else {
+
+        result.innerHTML =
+        `<h3 class="positive">✓ Low Churn Risk</h3>
+         <p>Estimated demonstration risk: ${risk}%</p>
+         <p>Recommendation: Maintain customer engagement.</p>`;
+
+    }
+}
+
+// SENTIMENT ANALYSIS DEMO
+function analyzeSentiment() {
+
+    let feedback = document.getElementById("feedback").value.toLowerCase();
+
+    if(!feedback.trim()) {
+        alert("Please enter customer feedback.");
+        return;
+    }
+
+    let positiveWords = [
+        "good", "great", "excellent", "happy",
+        "love", "amazing", "satisfied", "best"
+    ];
+
+    let negativeWords = [
+        "bad", "poor", "worst", "angry",
+        "unhappy", "dissatisfied", "slow", "hate", "problem", "disappointed"
+    ];
+
+    const words = new Set(feedback.match(/[a-z]+/g) || []);
+    let positive = 0;
+    let negative = 0;
+
+    positiveWords.forEach(word => {
+        if(words.has(word)) positive++;
+    });
+
+    negativeWords.forEach(word => {
+        if(words.has(word)) negative++;
+    });
+
+    let result = document.getElementById("sentimentResult");
+
+    result.style.display = "block";
+
+    if(positive > negative) {
+
+        result.innerHTML =
+        `<h3 class="positive">Positive Sentiment 😊</h3>
+         <p>Customer feedback indicates satisfaction.</p>`;
+
+    } else if(negative > positive) {
+
+        result.innerHTML =
+        `<h3 class="negative">Negative Sentiment 😞</h3>
+         <p>Customer dissatisfaction detected.</p>`;
+
+    } else {
+
+        result.innerHTML =
+        `<h3>Neutral Sentiment 😐</h3>
+         <p>Feedback requires further analysis.</p>`;
+
+    }
+}
+
+// CUSTOMER SEARCH
+function searchCustomers() {
+
+    let input = document.getElementById("searchCustomer").value.toLowerCase();
+
+    let rows = document.querySelectorAll("#customerTable tbody tr");
+
+    rows.forEach(row => {
+
+        row.style.display =
+        row.innerText.toLowerCase().includes(input) ? "" : "none";
+
+    });
+}
+
+// CHARTS
+function loadCharts() {
+
+    if(window.chartsLoaded) return;
+
+    if (typeof Chart !== "function") {
+        document.getElementById("churnChart").replaceWith("750 retained, 250 churned");
+        document.getElementById("sentimentChart").replaceWith("550 positive, 200 negative, 250 neutral");
+        window.chartsLoaded = true;
+        return;
+    }
+    window.chartsLoaded = true;
+
+    new Chart(document.getElementById("churnChart"), {
+
+        type: "doughnut",
+
+        data: {
+            labels: ["Retained", "Churned"],
+
+            datasets: [{
+                data: [750, 250],
+                backgroundColor: ["#0284c7", "#ef4444"]
+            }]
+        }
+
+    });
+
+    new Chart(document.getElementById("sentimentChart"), {
+
+        type: "bar",
+
+        data: {
+            labels: ["Positive", "Negative", "Neutral"],
+
+            datasets: [{
+                label: "Customers",
+                data: [550, 200, 250],
+                backgroundColor: ["#22c55e", "#ef4444", "#eab308"]
+            }]
+        },
+
+        options: {
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+
+    });
+}
+
+</script>
+
+</body>
+</html>
